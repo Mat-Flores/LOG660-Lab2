@@ -321,6 +321,33 @@
                                        Margin="5"
                                        FontSize="15"/>
 
+                            <Border Background="#EFF7ED"
+                                    CornerRadius="8"
+                                    Padding="16"
+                                    Margin="5,18,5,8">
+                                <StackPanel>
+                                    <TextBlock Text="Recommandations de films"
+                                               FontSize="19"
+                                               FontWeight="SemiBold"/>
+
+                                    <TextBlock x:Name="FilmAverageRating"
+                                               Text="Cote moyenne : en attente"
+                                               Margin="0,8,0,8"/>
+
+                                    <ListBox x:Name="FilmRecommendations"
+                                             DisplayMemberPath="Affichage"
+                                             Height="100"/>
+
+                                    <TextBlock x:Name="RecommendationMessage"
+                                               TextWrapping="Wrap"/>
+
+                                    <Button x:Name="OpenRecommendationButton"
+                                            Content="Consulter le film recommandé"
+                                            Click="ConsultRecommendation_Click"
+                                            IsEnabled="False"/>
+                                </StackPanel>
+                            </Border>
+
                             <TextBlock x:Name="FilmWriters"
                                        TextWrapping="Wrap"
                                        Margin="5,15,5,5"/>
