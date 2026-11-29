@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Windows.Media;
 using System.Collections.Generic;
 using System.Globalization;
@@ -457,6 +456,7 @@ namespace Webflix
                 }
 
                 ShowView(ConsultView);
+                await LoadRecommandationsAsync(_filmDetail.IdFilm);
             }
             catch (Exception ex)
             {
@@ -471,6 +471,80 @@ namespace Webflix
             RoutedEventArgs e)
         {
             ShowView(SearchView);
+        }
+
+        // --------------------------------------------------
+        // LOG660 - LABO 4 : COTE MOYENNE ET 3 FILMS RECOMMANDES
+        // GET /api/films/{id}/recommandations?idUtilisateur={client}
+        // --------------------------------------------------
+        private async Task LoadRecommandationsAsync(int idFilm)
+        {
+            FilmAverageRating.Text = "Cote moyenne : chargement...";
+            RecommendationMessage.Text = "Chargement des recommandations...";
+            FilmRecommendations.ItemsSource = null;
+            OpenRecommendationButton.IsEnabled = false;
+
+            if (_client == null)
+            {
+                RecommendationMessage.Text = "Connectez-vous pour voir les recommandations.";
+                return;
+            }
+
+            try
+            {
+                string url = $"films/{idFilm}/recommandations?idUtilisateur={_client.IdUtilisateur}";
+                using HttpResponseMessage response = await Api.GetAsync(url);
+
+                // Requete ou schema de la personne 4 encore absent.
+                if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
+                {
+                    if (_filmDetail?.IdFilm == idFilm)
+                    {
+                        FilmAverageRating.Text = "Cote moyenne : en attente";
+                        RecommendationMessage.Text =
+                            "La source des évaluations est en cours de configuration (personne 4).";
+                    }
+                    return;
+                }
+
+                response.EnsureSuccessStatusCode();
+                var result = await response.Content
+                    .ReadFromJsonAsync<RecommandationsFilmDto>(_json);
+
+                // Ignore une reponse tardive si un autre film est desormais ouvert.
+                if (_filmDetail?.IdFilm != idFilm) return;
+                FilmAverageRating.Text = result?.CoteMoyenne is decimal moyenne
+                    ? $"Cote moyenne : {moyenne:0.00} / 5"
+                    : "Cote moyenne : non disponible";
+                FilmRecommendations.ItemsSource = result?.Recommandations
+                    ?? new List<FilmRecommandeDto>();
+                RecommendationMessage.Text = result?.Message ?? "Aucune donnée disponible.";
+                OpenRecommendationButton.IsEnabled =
+                    (result?.Recommandations?.Count ?? 0) > 0;
+            }
+            catch (Exception ex)
+            {
+                if (_filmDetail?.IdFilm != idFilm) return;
+                FilmAverageRating.Text = "Cote moyenne : non disponible";
+                RecommendationMessage.Text =
+                    "Recommandations indisponibles : " + ex.Message;
+            }
+        }
+
+        private void ConsultRecommendation_Click(object sender, RoutedEventArgs e)
+        {
+            if (FilmRecommendations.SelectedItem is not FilmRecommandeDto selected)
+            {
+                MessageBox.Show("Veuillez sélectionner un film recommandé.");
+                return;
+            }
+
+            _selectedFilm = new FilmResumeDto
+            {
+                IdFilm = selected.IdFilm,
+                Titre = selected.Titre
+            };
+            ConsultFilm_Click(sender, e); // Reutilise la fiche existante.
         }
 
         // --------------------------------------------------
@@ -754,6 +828,7 @@ namespace Webflix
                     MessageBoxImage.Information);
 
                 ShowView(ConsultView);
+                await LoadRecommandationsAsync(_filmDetail.IdFilm);
             }
             catch (Exception ex)
             {
@@ -877,6 +952,23 @@ namespace Webflix
         public int IdFilm { get; set; }
         public string CodeCopie { get; set; } = "";
         public DateTime DateLocation { get; set; }
+    }
+
+    // DTOs du laboratoire 4 ; deserialises depuis l'API ASP.NET Core.
+    public class FilmRecommandeDto
+    {
+        public int IdFilm { get; set; }
+        public string Titre { get; set; } = "";
+        public double Correlation { get; set; }
+        public string Affichage => $"{Titre} — corrélation : {Correlation:0.000}";
+    }
+
+    public class RecommandationsFilmDto
+    {
+        public int IdFilm { get; set; }
+        public decimal? CoteMoyenne { get; set; }
+        public List<FilmRecommandeDto> Recommandations { get; set; } = new();
+        public string Message { get; set; } = "";
     }
 
     public class ProblemDto
