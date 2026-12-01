@@ -54,6 +54,7 @@ namespace Webflix
             ConsultView.Visibility = Visibility.Collapsed;
             RentalView.Visibility = Visibility.Collapsed;
             ActorView.Visibility = Visibility.Collapsed;
+            AnalyseView.Visibility = Visibility.Collapsed;
 
             view.Visibility = Visibility.Visible;
         }
@@ -548,6 +549,121 @@ namespace Webflix
         }
 
         // --------------------------------------------------
+        // LOG660 - LABO 4 : ANALYSE DU NOMBRE DE LOCATIONS
+        // GET /api/analyse/criteres
+        // GET /api/analyse/locations?groupeAge=&province=&jour=&mois=
+        // --------------------------------------------------
+
+        private bool _analyseCriteresLoaded;
+
+        private async void ShowAnalyse_Click(object sender, RoutedEventArgs e)
+        {
+            ShowView(AnalyseView);
+
+            if (_analyseCriteresLoaded)
+                return;
+
+            try
+            {
+                using HttpResponseMessage response =
+                    await Api.GetAsync("analyse/criteres");
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    AnalyseResultat.Text = await ApiError(response);
+                    return;
+                }
+
+                AnalyseCriteresDto? criteres = await response.Content
+                    .ReadFromJsonAsync<AnalyseCriteresDto>(_json);
+
+                if (criteres == null)
+                    return;
+
+                // Ordre conservé (âges et calendrier), contrairement à FillCombo qui trie.
+                FillOrderedCombo(AnalyseGroupeAge, criteres.GroupesAge);
+                FillOrderedCombo(AnalyseProvince, criteres.Provinces);
+                FillOrderedCombo(AnalyseJour, criteres.Jours);
+                FillOrderedCombo(AnalyseMois, criteres.Mois);
+
+                _analyseCriteresLoaded = true;
+            }
+            catch (Exception ex)
+            {
+                AnalyseResultat.Text =
+                    "Impossible de charger les filtres : " + ex.Message;
+            }
+        }
+
+        private static void FillOrderedCombo(ComboBox combo, IEnumerable<string> values)
+        {
+            combo.Items.Clear();
+            combo.Items.Add(new ComboBoxItem { Content = "Tous" });
+
+            foreach (string value in values)
+                combo.Items.Add(new ComboBoxItem { Content = value });
+
+            combo.SelectedIndex = 0;
+        }
+
+        private async void CalculerAnalyse_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_analyseCriteresLoaded)
+            {
+                AnalyseResultat.Text = "Les filtres ne sont pas encore chargés.";
+                return;
+            }
+
+            string groupeAge = SelectedOption(AnalyseGroupeAge, "Tous");
+            string province = SelectedOption(AnalyseProvince, "Tous");
+            string jour = SelectedOption(AnalyseJour, "Tous");
+            string mois = SelectedOption(AnalyseMois, "Tous");
+
+            try
+            {
+                var parameters = new List<string>();
+                AddParameter(parameters, "groupeAge", groupeAge);
+                AddParameter(parameters, "province", province);
+                AddParameter(parameters, "jour", jour);
+                AddParameter(parameters, "mois", mois);
+
+                using HttpResponseMessage response = await Api.GetAsync(
+                    "analyse/locations?" + string.Join("&", parameters));
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    AnalyseResultat.Text = await ApiError(response);
+                    return;
+                }
+
+                AnalyseResultatDto? resultat = await response.Content
+                    .ReadFromJsonAsync<AnalyseResultatDto>(_json);
+
+                if (resultat == null)
+                    return;
+
+                AnalyseResultat.Text =
+                    $"Nombre de locations : {resultat.NbLocations:N0}";
+
+                AnalyseHistorique.Items.Insert(0,
+                    $"({groupeAge}, {province}, {jour}, {mois})  →  " +
+                    $"{resultat.NbLocations:N0} location(s)");
+            }
+            catch (Exception ex)
+            {
+                AnalyseResultat.Text = "Erreur pendant le calcul : " + ex.Message;
+            }
+        }
+
+        private void ResetAnalyse_Click(object sender, RoutedEventArgs e)
+        {
+            AnalyseGroupeAge.SelectedIndex = 0;
+            AnalyseProvince.SelectedIndex = 0;
+            AnalyseJour.SelectedIndex = 0;
+            AnalyseMois.SelectedIndex = 0;
+        }
+
+        // --------------------------------------------------
         // CU3 : CONSULTATION D'UN ACTEUR
         // GET /api/personnes/{id}
         // --------------------------------------------------
@@ -969,6 +1085,19 @@ namespace Webflix
         public decimal? CoteMoyenne { get; set; }
         public List<FilmRecommandeDto> Recommandations { get; set; } = new();
         public string Message { get; set; } = "";
+    }
+
+    public class AnalyseCriteresDto
+    {
+        public List<string> GroupesAge { get; set; } = new();
+        public List<string> Provinces { get; set; } = new();
+        public List<string> Jours { get; set; } = new();
+        public List<string> Mois { get; set; } = new();
+    }
+
+    public class AnalyseResultatDto
+    {
+        public long NbLocations { get; set; }
     }
 
     public class ProblemDto
