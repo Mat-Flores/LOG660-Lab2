@@ -66,6 +66,9 @@
                 <Button Content="Recherche"
                         Click="ShowSearch_Click"/>
 
+                <Button Content="Analyse"
+                        Click="ShowAnalyse_Click"/>
+
             </StackPanel>
 
         </DockPanel>
@@ -557,6 +560,87 @@
                         </StackPanel>
 
                     </StackPanel>
+
+                </Border>
+
+            </Grid>
+
+            <!-- ===================================== -->
+            <!-- LABO 4 : ANALYSE DU NOMBRE DE LOCATIONS -->
+            <!-- ===================================== -->
+
+            <Grid x:Name="AnalyseView"
+                  Visibility="Collapsed">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0"
+                        Background="White"
+                        CornerRadius="12"
+                        Padding="15"
+                        Margin="0,0,12,0">
+
+                    <StackPanel>
+
+                        <TextBlock Text="Calcul du nombre de locations"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   TextWrapping="Wrap"
+                                   Margin="5,5,5,15"/>
+
+                        <TextBlock Text="Groupe d'âge"/>
+                        <ComboBox x:Name="AnalyseGroupeAge"/>
+
+                        <TextBlock Text="Province"/>
+                        <ComboBox x:Name="AnalyseProvince"/>
+
+                        <TextBlock Text="Jour de la semaine"/>
+                        <ComboBox x:Name="AnalyseJour"/>
+
+                        <TextBlock Text="Mois"/>
+                        <ComboBox x:Name="AnalyseMois"/>
+
+                        <Button Content="Calculer"
+                                Click="CalculerAnalyse_Click"
+                                Margin="5,15,5,5"/>
+
+                        <Button Content="Tout réinitialiser"
+                                Click="ResetAnalyse_Click"
+                                Background="#687780"/>
+
+                    </StackPanel>
+
+                </Border>
+
+                <Border Grid.Column="1"
+                        Background="White"
+                        CornerRadius="12"
+                        Padding="18">
+
+                    <DockPanel>
+
+                        <TextBlock DockPanel.Dock="Top"
+                                   x:Name="AnalyseResultat"
+                                   Text="Choisissez les filtres puis cliquez sur Calculer."
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   Foreground="#27843D"
+                                   TextWrapping="Wrap"
+                                   Margin="5,5,5,15"/>
+
+                        <TextBlock DockPanel.Dock="Top"
+                                   Text="Historique des essais"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Margin="5,10,5,5"/>
+
+                        <ListBox x:Name="AnalyseHistorique"
+                                 FontSize="15"/>
+
+                    </DockPanel>
 
                 </Border>
 
